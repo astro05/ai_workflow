@@ -46,11 +46,15 @@ To take one requirement through every layer in one session, start the tool in th
 | Implement | "Implement <SPEC-ID> AC-01..AC-03" (the agent alternates `test-engineer` and `core-engineer`, one AC per red → green cycle) |
 | Write tests | "Act as `.ai/agents/test-engineer.md` for <SPEC-ID>" |
 | Review a branch | "Run `.ai/skills/review-change/SKILL.md` since <branch or commit>" (Standards + Spec, reported separately) |
+| Document a change (for a reviewer, PR or hand-over) | `/ai-change-details <task>` or "Run `.ai/skills/explain-change/SKILL.md` for <task>" (why, requirements, what changed, how it works, impact) |
+| Full review of a task before acceptance | `/ai-review <task>` or "Run `.ai/skills/review-task/SKILL.md` for <task>" (ticket and comments, PRD, plan, ACs, code, patterns, conventions, build and tests; ends with a verdict) |
 | Fix a bug | "Run `.ai/skills/fix-bug/SKILL.md`: <symptom>" |
-| Check code vs. spec | "Run `.ai/skills/sync-spec/SKILL.md` on this branch" |
-| Check contracts | "Run `.ai/skills/verify-contract/SKILL.md` for <SPEC-ID>" |
-| Security review | "Act as `.ai/agents/security-auditor.md` and review this diff" |
+| Check code vs. spec | `/ai-sync-spec` or "Run `.ai/skills/sync-spec/SKILL.md` on this branch" |
+| Check contracts | `/ai-verify-contract <SPEC-ID>` or "Run `.ai/skills/verify-contract/SKILL.md` for <SPEC-ID>" |
+| Security review | `/ai-security-auditor` or "Act as `.ai/agents/security-auditor.md` and review this diff" |
 | Debug a failing run | "Run `.ai/skills/troubleshoot/SKILL.md`: <symptom>" |
+
+**Slash commands.** The `/ai-…` commands are defined once, tool-neutrally, in `.ai/commands/` (its `README.md` lists them; `<task>` is a ticket key, `REQ-ID T-NN` or a spec ID). Install them into your tool from the repo root with `bash .ai/scripts/install-commands.sh claude` (or `opencode`, `antigravity`, `all`) and commit the files it writes; in any other tool, say "Run `.ai/commands/<name>.md`". A tool only loads the commands of the folder its session started in; for sessions started in the KB, `bash .ai/scripts/install-commands.sh --kb claude` installs the same commands there. If this repo git-ignores `.ai/`, the commands stay local too (the script lists them in `.git/info/exclude`): re-run it after restoring `.ai/`.
 
 ## 3. Long sessions
 

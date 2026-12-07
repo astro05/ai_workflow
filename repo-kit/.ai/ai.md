@@ -84,6 +84,8 @@ The full rules are in `.ai/rules/00-spec-driven-rules.md`. In short:
 | Bug fix / something broken, throwing, flaky or slow | `test-engineer.md` (loop, regression test) → `core-engineer.md` (fix) | 00, 01, 02, 03 | `fix-bug`; `sync-spec` if the bug reveals a spec gap |
 | Refactor (no behavior change) | `core-engineer.md` | 01, 02, 03 | `verify-contract`, `review-change` |
 | Review a change before merge | `security-auditor.md` (security), and the review itself | 01, 02 | `review-change`, `sync-spec`, `verify-contract` |
+| Full review of one task before acceptance (ticket, comments, PRD, plan, ACs, code, build and tests; verdict) | the reviewer; `security-auditor.md` (security) | 00, 01, 02 | `review-task` |
+| Document a change's purpose and reasoning (why, requirements, what changed, how it works, impact) | — | 00 | `explain-change` |
 | Auth, secrets, PII, input parsing, HTML rendering, tokens | `security-auditor.md` | 01, 02 | `verify-contract` |
 | Code and spec disagree (or, in a consumer layer, models and provider contract disagree) | `spec-architect.md` | 00 | `sync-spec` |
 | Debug a local run, build or runtime failure | `core-engineer.md` | 01, 02 | `troubleshoot` |
@@ -107,6 +109,8 @@ Shared KB skills usable from here too: `$KB/.ai/skills/hand-off-session` (the wo
 | `.ai/rules/` | Binding SDD rules. Lower number = higher precedence. |
 | `.ai/agents/` | Personas: role, inputs, allowed actions, handoff. |
 | `.ai/skills/` | Step-by-step recipes (`SKILL.md` per folder). |
+| `.ai/commands/` | Tool-neutral slash commands (`ai-<name>.md`), each an entry point to a skill or persona; `README.md` lists them and how each tool adopts them. |
+| `.ai/scripts/install-commands.sh` | Writes each command's adapter into an AI tool's command folder (`claude`, `opencode`, `antigravity`). `--kb` writes them into the KB instead, for sessions started there. Run it when a human asks for the commands; never edit an adapter by hand. |
 | `.ai/scripts/validate-specs.sh` | Runs `$KB/_kb/scripts/validate-kb.sh --layer <LAYER> --repo-root <this repo>`. Must pass before every commit. |
 | `.ai/hooks/policy.md` | What agents may never do. Humans edit it; agents obey it and implement it in their tool's settings. If your tool blocks an action, never try to work around it. |
 | `.ai/templates/` | `spec-template.md`: the only valid starting point for a new spec of this layer. (The shape of `$KB/<INDEX>` is `$KB/_kb/templates/spec-index-template.md`.) |
@@ -128,6 +132,8 @@ Shared KB skills usable from here too: `$KB/.ai/skills/hand-off-session` (the wo
 
 ```bash
 bash .ai/scripts/validate-specs.sh    # lint the KB for this layer: PRD, plans, specs, MODULE-MAP (exit 1 on error)
+bash .ai/scripts/install-commands.sh claude        # install the .ai/commands/ slash commands into a tool (opencode, antigravity, all)
+bash .ai/scripts/install-commands.sh --kb claude   # the same, for sessions started in the KB
 ```
 
 Build, test, lint and run commands are in `.ai/project/commands.md` and `$KB/<INDEX>` → *Project paths*. Run them from this repo root.

@@ -36,3 +36,11 @@ Add one line per entry: `- [<name>](<file>.md): <hook>`.
 
 - [rule-record-fixes-and-conventions](rule-record-fixes-and-conventions.md): whenever a human gives a general fix, pattern or convention, record it here in the same turn
 - [rule-follow-existing-coding-patterns](rule-follow-existing-coding-patterns.md): before writing code in any repo, match how the surrounding code and similar features already do it; never introduce a new style
+- [rule-keep-delivery-documents-aligned](rule-keep-delivery-documents-aligned.md): any change to a requirement's work updates plan, spec, changelog, index, map, requirement README and glossary in the same change
+- [rule-dont-change-existing-features](rule-dont-change-existing-features.md): when merging or adapting to code from the integration branch or other teams, never change an existing feature to fit ours; change only our own code, tests and spec, and ask the owner if that isn't enough
+- [rule-commit-in-logical-steps](rule-commit-in-logical-steps.md): split work into atomic, logical commits that read as a recipe for the feature, each message giving its chunk real context for `blame`; show every commit message in full in the reply
+- [rule-keep-repo-ai-backed-up](rule-keep-repo-ai-backed-up.md): a repo that git-ignores its `.ai/` is restored from `_repo-ai/<layer>/.ai/` with `_kb/scripts/repo-ai.sh restore <layer>` and backed up after every change
+- [convention-ai-slash-commands](convention-ai-slash-commands.md): slash commands for `.ai` skills are `ai-<name>`, defined tool-neutrally in a repo's `.ai/commands/`, installed per tool by `.ai/scripts/install-commands.sh` (`--kb` for the KB)
+- [convention-po-questions-only-for-blockers](convention-po-questions-only-for-blockers.md): product-owner questions only for real blockers, labelled per ticket; everything else is a ticket-wise risk
+- [fix-script-edits-keep-line-endings](fix-script-edits-keep-line-endings.md): scripts and whole-file writes keep each file's line endings and BOM; check `git diff --stat` for the line-ending warning after every scripted edit
+- [fix-script-backslash-escapes](fix-script-backslash-escapes.md): a script or shell string must not escape-process backslashes (`.\build` → `.` + backspace + `uild`; build the character with `chr(92)`); grep the KB for control characters after scripted edits

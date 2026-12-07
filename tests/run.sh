@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Self-tests for the kits: the KB validator (kb-kit/_kb/scripts/validate-kb.sh) and the Claude Code policy hook
-# (_staging/*/dot-claude/hooks/policy-guard.ps1 with each kit's policy.md). Not part of either kit.
+# Self-tests for the kits: the KB validator (kb-kit/_kb/scripts/validate-kb.sh), the repo .ai backup script
+# (kb-kit/_kb/scripts/repo-ai.sh), the slash-command installer (repo-kit/.ai/scripts/install-commands.sh) and the
+# Claude Code policy hook (_staging/*/dot-claude/hooks/policy-guard.ps1 with each kit's policy.md). Not part of either kit.
 # Usage: bash tests/run.sh        Exit 1 if any case fails. Hook cases are skipped when no PowerShell is installed.
 set -uo pipefail
 
@@ -129,6 +130,44 @@ validate "version drift between spec and index" "version drift" "sed -i 's/| App
 validate "coverage drift between matrix and index" "coverage drift" "sed -i 's/| 1.0.0 | 1\/1 |/| 1.0.0 | 0\/1 |/' BACKEND-SPEC-INDEX.md"
 validate "spec version with no changelog row" "no row in changelog" "sed -i '\$d' $SPEC/changelog.md"
 validate "status drift between spec and index" "status drift" "sed -i 's/| Billing | Approved |/| Billing | Draft |/' BACKEND-SPEC-INDEX.md"
+
+# --- Repo .ai backup (kb-kit/_kb/scripts/repo-ai.sh) and slash commands (repo-kit/.ai/scripts/install-commands.sh) -----
+# expect <case name> <expected substring> <output>
+expect() { if grep -qF -- "$2" <<< "$3"; then ok "$1"; else bad "$1 (expected '$2')" "$3"; fi; }
+A="$T/cmds"; mkdir -p "$A"; fixture "$A"
+cp -r "$HERE/repo-kit/.ai" "$A/backend/.ai"
+RA="$A/ProjectKB/_kb/scripts/repo-ai.sh"
+if out="$(bash "$RA" status 2>&1)" && [ -z "$out" ]; then ok "repo-ai: status with no copies checks nothing"; else bad "repo-ai: status with no copies checks nothing" "$out"; fi
+expect "repo-ai: backup needs a layer"          "backup needs a layer" "$(bash "$RA" backup 2>&1)"
+expect "repo-ai: backup copies the repo's .ai"  "BACKUP   backend"     "$(bash "$RA" backup backend 2>&1)"
+expect "repo-ai: status after backup"           "OK       backend"     "$(bash "$RA" status 2>&1)"
+echo "# changed" >> "$A/backend/.ai/kb.conf"
+expect "repo-ai: status sees a difference"      "DIFFERS  backend"     "$(bash "$RA" status 2>&1)"
+expect "repo-ai: restore keeps an existing .ai" "SKIP     backend"     "$(bash "$RA" restore 2>&1)"
+rm -rf "$A/backend/.ai"
+expect "repo-ai: status sees a missing .ai"     "MISSING  backend"     "$(bash "$RA" status 2>&1)"
+expect "repo-ai: restore brings .ai back"       "RESTORE  backend"     "$(bash "$RA" restore 2>&1)"
+if [ -f "$A/backend/.ai/ai.md" ] && ! grep -q '# changed' "$A/backend/.ai/kb.conf"; then ok "repo-ai: restored the backed-up copy"; else bad "repo-ai: restored the backed-up copy"; fi
+expect "repo-ai: unknown layer"                 "no layer 'nope'"      "$(bash "$RA" status nope 2>&1)"
+
+IC="$A/backend/.ai/scripts/install-commands.sh"
+(cd "$A/backend" && git init -q . 2>/dev/null); (cd "$A/ProjectKB" && git init -q . 2>/dev/null)
+expect "commands: --list names every command"   "/ai-verify-contract <SPEC-ID>" "$(bash "$IC" --list 2>&1)"
+out="$(bash "$IC" all 2>&1)"
+expect "commands: installed into the repo"      "Commit the adapters" "$out"
+for f in .claude/skills/ai-review/SKILL.md .opencode/commands/ai-sync-spec.md .agents/skills/ai-security-auditor/SKILL.md; do
+  if grep -q '^description: ' "$A/backend/$f" 2>/dev/null && grep -q '\.ai/commands/ai-' "$A/backend/$f"; then ok "commands: adapter $f"; else bad "commands: adapter $f" "$out"; fi
+done
+bash "$IC" --kb claude >/dev/null 2>&1
+expect "commands: KB adapter takes the layer first (several layers)" 'argument-hint: "[layer] [ticket-key' "$(cat "$A/ProjectKB/.claude/skills/ai-review/SKILL.md" 2>&1)"
+expect "commands: KB adapter runs in the layer's repo" '$REPO[<layer>]/.ai/commands/ai-review.md' "$(cat "$A/ProjectKB/.claude/skills/ai-review/SKILL.md" 2>&1)"
+sed -i '/^frontend /d' "$A/ProjectKB/_kb/kb.conf"; bash "$IC" --kb claude >/dev/null 2>&1
+expect "commands: KB adapter with one layer"    "This KB has one layer" "$(cat "$A/ProjectKB/.claude/skills/ai-review/SKILL.md" 2>&1)"
+echo ".ai/" > "$A/backend/.gitignore"
+expect "commands: local only when .ai/ is ignored" "Kept local" "$(bash "$IC" claude 2>&1)"
+if grep -qxF '/.claude/skills/ai-review/' "$A/backend/.git/info/exclude" 2>/dev/null; then ok "commands: adapters listed in .git/info/exclude"; else bad "commands: adapters listed in .git/info/exclude"; fi
+printf -- '---\nname: ai-bad\ndescription: bad: colon\n---\n' > "$A/backend/.ai/commands/ai-bad.md"
+expect "commands: a description with ': ' is refused" "must not contain" "$(bash "$IC" claude 2>&1)"
 
 # --- Policy hook ----------------------------------------------------------------------------------------------------
 PS=""

@@ -31,10 +31,10 @@ Session entrypoints:
 
 | Path | Copy to | Contents |
 |---|---|---|
-| `kb-kit/` | the root of a new KB repo (e.g. `ProjectKB/`) | `README.md`, `CLAUDE.md` + `AGENTS.md` (loaders), `.gitattributes`, `MODULE-MAP.md`, `GLOSSARY.md`, one `*-SPEC-INDEX.md` per layer, `.ai/` (ai.md, TOOLS.md, rule 00 orchestration, `delivery-lead`, skills `init-kb` / `plan-requirement` / `implement-requirement` / `hand-off-session` / `improve-workflow`, plan template, `memory/`), `_decisions/` (decision records), `_kb/` (`kb.conf` layers, `validate-kb.sh`, templates), `_cross-cutting/` |
-| `repo-kit/` | the root of each product repo | `CLAUDE.md` + `AGENTS.md` (loaders), `.ai/` (ai.md, TOOLS.md, `kb.conf`, `project/` templates, rules 00–03, 4 personas, 9 skills incl. `review-change` and `fix-bug`, the spec template, `scripts/validate-specs.sh`; the spec-index template is the KB's `_kb/templates/spec-index-template.md`) |
+| `kb-kit/` | the root of a new KB repo (e.g. `ProjectKB/`) | `README.md`, `CLAUDE.md` + `AGENTS.md` (loaders), `.gitattributes`, `MODULE-MAP.md`, `GLOSSARY.md`, one `*-SPEC-INDEX.md` per layer, `.ai/` (ai.md, TOOLS.md, rule 00 orchestration, `delivery-lead`, skills `init-kb` / `plan-requirement` / `implement-requirement` / `hand-off-session` / `improve-workflow`, plan template, `memory/` with the starter entries every project keeps), `_decisions/` (decision records), `_kb/` (`kb.conf` layers, `validate-kb.sh`, `repo-ai.sh`, templates), `_cross-cutting/` |
+| `repo-kit/` | the root of each product repo | `CLAUDE.md` + `AGENTS.md` (loaders), `.ai/` (ai.md, TOOLS.md, `kb.conf`, `project/` templates, rules 00–03, 4 personas, 11 skills incl. `review-change`, `review-task`, `explain-change` and `fix-bug`, `commands/` (the tool-neutral slash commands `/ai-review`, `/ai-change-details`, `/ai-sync-spec`, `/ai-verify-contract`, `/ai-security-auditor`), the spec template, `scripts/validate-specs.sh` and `scripts/install-commands.sh`; the spec-index template is the KB's `_kb/templates/spec-index-template.md`) |
 | `_staging/` | see below | the files of both kits that live under `.claude/` and `.ai/hooks/` |
-| `tests/run.sh` | — | self-tests for the KB validator and the Claude Code policy hook (not part of either kit) |
+| `tests/run.sh` | — | self-tests for the KB validator, `repo-ai.sh`, `install-commands.sh` and the Claude Code policy hook (not part of either kit) |
 | `prompts.md` | — | a one-off prompt template for teams not using the kit |
 
 ### `_staging/` (install step)
@@ -57,9 +57,30 @@ cp -r _staging/repo-kit/dot-ai/hooks/. repo-kit/.ai/hooks/
 2. **Install the repo kit** in each product repo. If the repo already has a `CLAUDE.md` / `AGENTS.md`, first rename it to `CLAUDE.pre-sdd.md` / `AGENTS.pre-sdd.md` (`init-project` moves its content into `.ai/project/` and deletes it). Then copy `repo-kit/` (plus its staged files) into the repo root. Set `.ai/kb.conf` (`KB=../ProjectKB`, `LAYER=<layer>`), the KB path in `CLAUDE.md`, and `additionalDirectories` in `.claude/settings.json`.
 3. **First KB session** (in the KB): `Work with the .ai folder: read .ai/ai.md and initialize this knowledge base.` → `init-kb` creates module folders, indexes and map rows.
 4. **First session in each repo:** `Work with the .ai folder: read .ai/ai.md and initialize this project.` → `init-project` fills `.ai/project/`, the index's *Project paths* (test tag, commands), and drafts the baseline spec `<PREFIX>-001`. Review and approve it.
-5. **Deliver:** drop a requirement into `<Module>/PRD/` and, in the KB: `Task: implement the new requirement in <Module>/PRD/ (run .ai/skills/implement-requirement).` The human-side checklist is in `kb-kit/.ai/TOOLS.md`.
+5. **Slash commands (optional).** In each repo: `bash .ai/scripts/install-commands.sh claude` (or `opencode`, `antigravity`, `all`) writes a thin pointer per command into the tool's own folder; add `--kb` (in one repo) to install them for sessions started in the KB. Commit the files it writes. See `repo-kit/.ai/commands/README.md`.
+6. **Deliver:** drop a requirement into `<Module>/PRD/` and, in the KB: `Task: implement the new requirement in <Module>/PRD/ (run .ai/skills/implement-requirement).` The human-side checklist is in `kb-kit/.ai/TOOLS.md`.
+
+**A repo you can't add tracked files to** (shared with teams that don't use the kit): install only `repo-kit/.ai/` there and git-ignore it (leave the repo's own `CLAUDE.md` / `AGENTS.md` alone, and start sessions in the KB). That `.ai/` has no git history and a clean build can delete it, so keep its copy in the KB: `bash _kb/scripts/repo-ai.sh backup <layer>` after every change to it, `restore <layer>` when it is gone. The slash-command adapters stay local there as well (the install script lists them in `.git/info/exclude`).
 
 Environment overrides: `SDD_KB` (KB path, for repos), `SDD_REPO_<LAYER>` (repo path, for the KB, e.g. `SDD_REPO_BACKEND`).
+
+## Slash commands
+
+Short entry points to the kit's skills, usable once step 5 of *Install* has run. Type them in the AI tool's chat.
+
+| Command | What it does | Arguments |
+|---|---|---|
+| `/ai-review` | Full review of one task against its ticket and comments, PRD, plan, acceptance criteria and the project's own patterns and conventions, with build and tests; ends in a verdict | `[ticket-key \| REQ-ID T-NN \| SPEC-ID] [base-branch-or-commit]` |
+| `/ai-change-details` | Documents a change for a reviewer, a PR or a hand-over: why, requirements, what changed, how it works, impact | `[ticket-key \| REQ-ID T-NN \| SPEC-ID \| commit-range \| path] [base-branch-or-commit]` |
+| `/ai-sync-spec` | Finds drift between the branch's code changes and the specs that own them, and reports how to reconcile it | `[base-branch-or-commit]` |
+| `/ai-verify-contract` | Checks that the code's types, operations, routes and error codes match a spec's contracts, and that each is tested | `<SPEC-ID>` |
+| `/ai-security-auditor` | Read-only security review of the current diff and its owning spec | `[base-branch-or-commit]` |
+
+- **In a repo:** `/ai-review PROJ-123`, `/ai-verify-contract SPEC-Billing-002`.
+- **In the KB:** the same commands, run against one layer's repo. With several layers, name the layer first: `/ai-review backend PROJ-123`.
+- **A tool without an adapter:** say "Run `.ai/commands/<name>.md` with: <arguments>" (from the KB: `<repo>/.ai/commands/<name>.md`).
+
+Each command is defined once in `repo-kit/.ai/commands/`; its `README.md` explains how to add one and how each tool adopts them. Everything else is asked for in plain words: the "what to say" tables are in `kb-kit/.ai/TOOLS.md` and `repo-kit/.ai/TOOLS.md`.
 
 ## Requirements
 
@@ -69,7 +90,7 @@ Environment overrides: `SDD_KB` (KB path, for repos), `SDD_REPO_<LAYER>` (repo p
 
 ## Changing the kits
 
-Run `bash tests/run.sh` after changing the validator, a `policy.md` or the hook. It builds a scratch KB and repo, checks that a valid fixture passes and that each kind of broken trace fails, and feeds the policy hook allowed and blocked tool calls (skipped without PowerShell). Add a case for every bug you fix.
+Run `bash tests/run.sh` after changing the validator, a script (`repo-ai.sh`, `install-commands.sh`), a command in `repo-kit/.ai/commands/`, a `policy.md` or the hook. It builds a scratch KB and repo, checks that a valid fixture passes and that each kind of broken trace fails, runs backup / restore / status of a repo's `.ai/`, installs the slash commands into a repo and into the KB, and feeds the policy hook allowed and blocked tool calls (skipped without PowerShell). Add a case for every bug you fix.
 
 ## Upgrading a project that uses the old single-repo kit (`specs/` inside the repo)
 

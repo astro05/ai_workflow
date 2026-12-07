@@ -51,9 +51,15 @@ Each module folder has three stages: **PRD** (you) → **Planning** (agent) → 
 | Teach the agents something for good | Just say it ("from now on …"); the agent records it in `.ai/memory/` (and proposes a lint/CI check when the fix is mechanical). Review those files like code. |
 | Settle a business term | "We call it X, not Y"; the agent records it in `GLOSSARY.md` |
 | Review a branch | "Run `.ai/skills/review-change` in `<repo>` since `<branch or commit>`" |
+| Full review of one task before acceptance | `/ai-review <ticket, REQ-ID T-NN or SPEC-ID>`, or "Run `.ai/skills/review-task` in `<repo>` for <task>" (ticket, PRD, plan, ACs, code, conventions, build and tests; ends with a verdict) |
+| Document a change (for a reviewer, a PR, a hand-over) | `/ai-change-details <task>`, or "Run `.ai/skills/explain-change` in `<repo>` for <task>" |
 | Fix a bug | "Run `.ai/skills/fix-bug` in `<repo>`: <symptom>" |
 | Look back on a session | "Run `.ai/skills/improve-workflow`": environment improvements, most severe first |
 | Move the work to another tool or a colleague | "Run `.ai/skills/hand-off-session`" |
+
+**Slash commands.** `/ai-review`, `/ai-change-details`, `/ai-sync-spec`, `/ai-verify-contract <SPEC-ID>` and `/ai-security-auditor` are defined once, tool-neutrally, in each repo's `.ai/commands/`. A tool loads only the commands of the folder its session starts in, so for sessions started here run, in one repo: `bash .ai/scripts/install-commands.sh --kb claude` (or `opencode`, `antigravity`, `all`), and commit the files it writes here. With several layers, name the layer first (`/ai-review backend <task>`). In any other tool, say "Run `<repo>/.ai/commands/<name>.md`".
+
+**A repo that git-ignores its `.ai/`** (the kit installed locally, in a repo shared with teams that don't use it) has no history for that folder, and a clean build can delete it. Keep its copy here: `bash _kb/scripts/repo-ai.sh backup <layer>` after every change to it (then commit), `restore <layer>` when it is gone, `status` to compare.
 
 ## 3. Long sessions
 

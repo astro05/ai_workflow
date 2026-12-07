@@ -32,7 +32,9 @@ Every product repo reads and writes its specs here. The layers are listed in [`_
 ├── _kb/
 │   ├── kb.conf                           the layers: folder, ID prefix, index, repo path, which layer each consumes
 │   ├── scripts/validate-kb.sh            the validator (every repo calls it)
+│   ├── scripts/repo-ai.sh                status | backup | restore of _repo-ai/
 │   └── templates/                        requirement-template.md (README of a requirement), spec-index-template.md
+├── _repo-ai/<layer>/.ai/     only for a repo that git-ignores its .ai/: the version-controlled copy of that folder
 ├── _cross-cutting/           things that belong to no single module (baseline specs, app shell, …)
 │   ├── PRD/  Planning/  Implementation/<Layer>/
 └── <Module>/                 one folder per business module
@@ -91,6 +93,7 @@ Provider specs normally come first because consumers build against their contrac
 | `GLOSSARY.md` | review, correct | add or sharpen a term in the same change that settles it |
 | `_decisions/` | review, approve, deprecate (`Status`) | draft new decision records (`Draft`); never rewrite an `Approved` one |
 | `_kb/`, `.ai/hooks/`, `.claude/` | own | do not edit (the policy hook blocks it) |
+| `_repo-ai/` | review | never edit it by hand: `bash _kb/scripts/repo-ai.sh backup <layer>` after changing that repo's `.ai/` |
 
 Paths inside a spec (§2.1, Verification Matrix test references, mentions of `.ai/…`) are relative to **that layer's repo root**, not to this KB.
 
@@ -102,6 +105,20 @@ bash _kb/scripts/validate-kb.sh --layer backend      # what the backend repo's .
 ```
 
 It fails on: a wrong ID for its folder, two folders with the same number (e.g. after merging two branches), a plan without a matching requirement folder or with an invalid Status, a spec missing from its index or from `MODULE-MAP.md`, Status / Version / Coverage drift between spec and index, a spec Version with no `changelog.md` row, a dependency / requirement / provider-spec link that doesn't resolve, an invalid Verification Matrix, an AC marked Verified whose test file doesn't exist in the repo or doesn't carry the tag `<SPEC-ID>-AC-NN`, and an Approved plan or spec that still has TBD/TODO, template `<placeholders>` or unanswered questions (plan §6, spec §1.4). It warns about requirement files dropped straight into `PRD/` that have not been through intake yet. Bash 3.2+ (Git Bash on Windows).
+
+## Slash commands
+
+Short entry points to the repos' skills, for sessions started here or in a repo. What else to ask an agent, in plain words, is in `.ai/TOOLS.md`.
+
+| Command | What it does |
+|---|---|
+| `/ai-review <task>` | Full review of one task (ticket, PRD, plan, acceptance criteria, code, conventions, build and tests); ends in a verdict |
+| `/ai-change-details <task>` | Documents a change: why, requirements, what changed, how it works, impact |
+| `/ai-sync-spec` | Finds drift between a branch's code and the specs that own it |
+| `/ai-verify-contract <SPEC-ID>` | Checks that the code matches a spec's contracts and that each is tested |
+| `/ai-security-auditor` | Read-only security review of the current diff and its spec |
+
+`<task>` is a ticket key, `REQ-ID T-NN` or a spec ID. Started here, a command runs against one layer's repo: with several layers, name the layer first (`/ai-review backend <task>`). They are defined in each repo's `.ai/commands/` and installed per tool, from a repo: `bash .ai/scripts/install-commands.sh claude` for sessions started in that repo, `--kb claude` for sessions started here (also `opencode`, `antigravity`, `all`). In any other tool, say "Run `<repo>/.ai/commands/<name>.md`".
 
 ## Versioning
 

@@ -25,7 +25,7 @@ Layers are processed **in the order of `_kb/kb.conf`** (providers first). The re
 
 1. **Policy:** read `.ai/hooks/policy.md` (this folder) and, before touching a repo, that repo's `.ai/hooks/policy.md`. Obey the stricter of the two. If your tool's settings don't reflect this folder's policy yet, follow its *Applying this policy* section.
 2. **KB init:** if `_kb/kb.conf` still lists layers whose repos don't exist, an index named in it is missing, or `MODULE-MAP.md` has no module rows besides `_cross-cutting`, run `.ai/skills/init-kb`, report to the human, and stop.
-3. **Repos:** `$REPO[<layer>]/.ai/ai.md` must be readable for every layer. If one isn't, stop and tell the human: clone it where `_kb/kb.conf` says (or set the env variable), and, in Claude Code, check `.claude/settings.json` → `permissions.additionalDirectories`. You may still do KB-only work (intake, plans, specs) for the layers that are reachable.
+3. **Repos:** `$REPO[<layer>]/.ai/ai.md` must be readable for every layer. If one isn't but the KB keeps a copy of that repo's `.ai/` (`_repo-ai/<layer>/.ai/`, kept for a repo that git-ignores its `.ai/`), run `bash _kb/scripts/repo-ai.sh restore <layer>` and tell the human (`.ai/memory/rule-keep-repo-ai-backed-up.md`). Otherwise stop and tell the human: clone it where `_kb/kb.conf` says (or set the env variable), and, in Claude Code, check `.claude/settings.json` → `permissions.additionalDirectories`. You may still do KB-only work (intake, plans, specs) for the layers that are reachable.
 4. **Git:** this folder is its own git repo (requirement, plan and spec history). Each product repo has its own git repo and branch conventions. Never mix them: KB changes are committed here, code changes in their repo.
 
 ---
@@ -80,11 +80,13 @@ Every gate is a phase boundary: continue, clear, hand off or compact there (`imp
 | First session in a new KB / a layer was added to `_kb/kb.conf` | `.ai/skills/init-kb` |
 | "Implement this PRD" / take a requirement end to end | `.ai/skills/implement-requirement` (persona `.ai/agents/delivery-lead.md`) |
 | A new file appeared in `<Module>/PRD/` / "plan this requirement" | `.ai/skills/plan-requirement` (phase 1) |
-| Product owner answered the plan's questions | `.ai/skills/plan-requirement` step 9 |
+| Product owner answered the plan's questions | `.ai/skills/plan-requirement` step 10 |
 | Continue a requirement that is part-way | `implement-requirement`, starting at the phase `MODULE-MAP.md` shows |
 | Only the specs of one layer / only one task | Phase 2 for that layer / phase 3 for that task, of `implement-requirement` |
 | Check that a requirement, its specs and the code agree | `$REPO/.ai/skills/sync-spec` in each layer, then update `MODULE-MAP.md` |
 | Review a branch in a repo (standards + spec) | `$REPO/.ai/skills/review-change` |
+| Full review of one task before acceptance (ticket, PRD, plan, ACs, code, build and tests; verdict) | `$REPO/.ai/skills/review-task` (`/ai-review`) |
+| Document a change's purpose and reasoning (for a reviewer, a PR, a hand-over) | `$REPO/.ai/skills/explain-change` (`/ai-change-details`) |
 | Something is broken / a bug report | `$REPO/.ai/skills/fix-bug` in the layer where it shows |
 | Status of all requirements | Read `MODULE-MAP.md`; run `bash _kb/scripts/validate-kb.sh` |
 | A human corrects you or states a convention | Record it in `.ai/memory/` (same turn) |
@@ -123,7 +125,9 @@ bash _kb/scripts/validate-kb.sh --layer backend      # one layer (what that repo
 | `.ai/hooks/policy.md` | What agents may never do from this folder (humans edit it). |
 | `.ai/memory/` | Learned fixes, patterns and conventions; agents read the index every session and add to it. |
 | `.claude/` | Claude Code settings and the policy hook (humans edit). |
-| `_kb/` | `kb.conf` (layers), validator, requirement and spec-index templates. Humans own it. |
+| `.claude/skills/ai-*/`, `.opencode/commands/ai-*.md`, `.agents/skills/ai-*/` | Present once installed: the slash commands (`/ai-review`, `/ai-change-details`, `/ai-sync-spec`, `/ai-verify-contract`, `/ai-security-auditor`) for sessions started here. Generated from a repo's `.ai/commands/` by `bash .ai/scripts/install-commands.sh --kb <tool>`, run in that repo when a human asks for it; each runs its command against a layer's repo. Never edit them by hand: change the command in the repo and re-run (`.ai/memory/convention-ai-slash-commands.md`). |
+| `_kb/` | `kb.conf` (layers), validator, `scripts/repo-ai.sh`, requirement and spec-index templates. Humans own it. |
+| `_repo-ai/<layer>/.ai/` | Only for a repo that git-ignores its `.ai/`: the version-controlled copy of that folder (`bash _kb/scripts/repo-ai.sh status\|backup\|restore`). Never edit the copy: change the repo's `.ai/` and back it up. |
 | `MODULE-MAP.md`, `*-SPEC-INDEX.md` | Traceability map and one spec registry per layer. |
 | `<Module>/`, `_cross-cutting/` | The knowledge base itself; see `README.md`. |
 
