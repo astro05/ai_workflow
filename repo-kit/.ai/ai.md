@@ -39,7 +39,7 @@ This project practices **Spec-Driven Development (SDD)**: requirements arrive as
 
 ## 1. Reading order (every session)
 
-1. `.ai/project/` — `overview.md`, `commands.md`, `architecture.md`, `conventions.md`, `commit-conventions.md`. **Source of truth.**
+1. `.ai/project/` — `overview.md`, `commands.md`, `architecture.md`, `conventions.md`, `commit-conventions.md`, and any team document added there (e.g. `coding-standards.md`, `code-review-policy.md`, `review-guide.md`: every line written or reviewed follows them, and every review cites their rule numbers). **Source of truth.**
 2. `.ai/ai.md` — this file.
 3. `.ai/hooks/policy.md` — what you may never do (git push, destructive DB commands, secrets, …). **Non-negotiable.**
 4. `.ai/rules/00-spec-driven-rules.md` — invariants and the developer loop. **Non-negotiable.**

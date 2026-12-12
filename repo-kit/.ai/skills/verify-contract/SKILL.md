@@ -21,11 +21,14 @@ description: Check that the implementation's types, operations, routes and error
    - [ ] Every listed error code is raised in its trigger condition, and no unlisted codes are raised
    - [ ] The auth requirement is enforced
    - [ ] Idempotency holds when claimed
-   - [ ] Persistence keys, uniqueness, and indexes match §3.3
+   - [ ] Persistence keys, uniqueness, and indexes match §3.3, and are named and typed as the project's coding standards require
+   - [ ] **Protocol work** (OAuth, SCIM, LTI, …): status codes, error bodies and filters match the protocol itself as well as the spec; a spec that departs from the protocol says so
    - [ ] **Consumer layers:** field names match the provider's serialized names; optionality matches its nullability; enums use its values; every call's method, path, version and body match the provider operation and go through the feature's service / client; every provider error code in the spec has the spec'd behavior; IDs and opaque values are passed through untouched
-4. **Check the tests:** every operation, error code, endpoint mapping and UI state has at least one test tagged with an AC (`<SPEC-ID>-AC-NN`).
+4. **Check the tests:** every operation, error code, endpoint mapping and UI state has at least one test tagged with an AC (`<SPEC-ID>-AC-NN`). Each such test can fail if the behaviour regressed, has a positive control beside every refusal, cleans up when an assert fails, uses unique test data (no whole-table counts), and its name claims no more than its body checks.
 5. **Use machine checks where the stack has them:** if the contracts exist as schemas (OpenAPI, JSON Schema, protobuf, generated clients), validate the implementation against them with the stack's tooling, and record the command in `.ai/project/commands.md`.
 6. **Report:** `PASS` (with the provider spec versions checked, in a consumer layer), or a table of findings:
 
-   | Spec item | Expected (spec) | Actual (code location) | Fix |
-   |---|---|---|---|
+   | Spec item | Expected (spec) | Actual (code location) | Rating | Rule or AC | Fix |
+   |---|---|---|---|---|---|
+
+   Rating: **must-fix** for a contract mismatch, a missing error code or an untested operation; **should-fix** or **nit** otherwise.

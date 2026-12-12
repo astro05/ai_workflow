@@ -18,6 +18,9 @@ description: Detect drift between code changes and their owning specs (and, in a
    - §5: does each `Test Reference` exist, and do tests reference ACs that exist?
    - New dependencies or architectural choices that are missing from §2.4.
    - `changelog.md`: does every code change on the branch have a row (rule 00, loop step 5)?
+   - **Ticket and decisions:** the code against the ticket's ACs one by one and the decisions made after it (answers, ticket comments, the PRD); every difference from the spec is declared (spec, changelog or PR), and an undeclared one is drift; behaviour nobody asked for (scope creep) and code ahead of its callers; protocol work against the protocol itself.
+   - **Claims:** each claim in the PR description and in the changelog rows on this branch is true on every code path it summarises; every number in them is rechecked.
+   - **Lifecycle:** new per-user or per-tenant data has its deletion and migration behaviour in the spec and in the code.
    - **Consumer layers:** do the models and calls match §3 of the provider specs in `<ProviderLayer> Specs`, at their current version?
 4. **Classify each drift:**
    - **Code defect:** the spec is right and the code is wrong. Fix the code through loop step 2 (failing test first).
@@ -26,7 +29,9 @@ description: Detect drift between code changes and their owning specs (and, in a
    - **Orphan:** code with no spec. Either a spec gets written (`new-spec`), or the code gets deleted.
 5. **Report:**
 
-   | Spec | Section | Code location | Drift | Class | Proposed action |
-   |---|---|---|---|---|---|
+   | Spec | Section | Code location | Drift | Class | Rating | Proposed action |
+   |---|---|---|---|---|---|---|
+
+   Rating: **must-fix** (a code defect against an AC, a wrong claim, a missing lifecycle step), **should-fix**, **nit**.
 
 6. Exit condition: the report is empty, or every row has an owner and an action. Note the result in the requirement's `$KB/MODULE-MAP.md` row if the human asks.
