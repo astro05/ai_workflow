@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "s=\"$CLAUDE_PROJECT_DIR/kb-kit/_kb/scripts/memory-hook.sh\"; if [ -f \"$s\" ]; then exec bash \"$s\" load; else echo \"Team memory is not enforced: $s not found.\" >&2; exit 1; fi"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "s=\"$CLAUDE_PROJECT_DIR/kb-kit/_kb/scripts/memory-hook.sh\"; if [ -f \"$s\" ]; then exec bash \"$s\" guard; else echo \"Team memory is not enforced: $s not found.\" >&2; exit 1; fi"
+          }
+        ]
+      }
+    ]
+  }
+}

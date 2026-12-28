@@ -72,6 +72,16 @@
     ]
   },
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 1; kb=\"${SDD_KB:-$(sed -n 's/^KB=//p' .ai/kb.conf | tr -d '\\r')}\"; s=\"$kb/_kb/scripts/memory-hook.sh\"; if [ -f \"$s\" ]; then exec bash \"$s\" load; else echo \"Team memory is not enforced: $s not found.\" >&2; exit 1; fi"
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit",
@@ -79,6 +89,15 @@
           {
             "type": "command",
             "command": "h=\"$CLAUDE_PROJECT_DIR/.claude/hooks/policy-guard.ps1\"; if command -v pwsh >/dev/null 2>&1; then exec pwsh -NoProfile -ExecutionPolicy Bypass -File \"$h\"; elif command -v powershell >/dev/null 2>&1; then exec powershell -NoProfile -ExecutionPolicy Bypass -File \"$h\"; else echo 'Blocked: the policy hook needs PowerShell. Install PowerShell 7 (pwsh); see .ai/hooks/README.md.' >&2; exit 2; fi"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 1; kb=\"${SDD_KB:-$(sed -n 's/^KB=//p' .ai/kb.conf | tr -d '\\r')}\"; s=\"$kb/_kb/scripts/memory-hook.sh\"; if [ -f \"$s\" ]; then exec bash \"$s\" guard; else echo \"Team memory is not enforced: $s not found.\" >&2; exit 1; fi"
           }
         ]
       }

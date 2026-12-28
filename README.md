@@ -31,10 +31,10 @@ Session entrypoints:
 
 | Path | Copy to | Contents |
 |---|---|---|
-| `kb-kit/` | the root of a new KB repo (e.g. `ProjectKB/`) | `README.md`, `CLAUDE.md` + `AGENTS.md` (loaders), `.gitattributes`, `MODULE-MAP.md`, `GLOSSARY.md`, one `*-SPEC-INDEX.md` per layer, `.ai/` (ai.md, TOOLS.md, rule 00 orchestration, `delivery-lead`, skills `init-kb` / `plan-requirement` / `implement-requirement` / `hand-off-session` / `improve-workflow`, plan template, `memory/` with the starter entries every project keeps), `_decisions/` (decision records), `_kb/` (`kb.conf` layers, `validate-kb.sh`, `repo-ai.sh`, templates), `_cross-cutting/` |
+| `kb-kit/` | the root of a new KB repo (e.g. `ProjectKB/`) | `README.md`, `CLAUDE.md` + `AGENTS.md` (loaders), `.gitattributes`, `MODULE-MAP.md`, `GLOSSARY.md`, one `*-SPEC-INDEX.md` per layer, `.ai/` (ai.md, TOOLS.md, rule 00 orchestration, `delivery-lead`, skills `init-kb` / `plan-requirement` / `implement-requirement` / `hand-off-session` / `improve-workflow`, plan template, `memory/` with the starter entries every project keeps), `_decisions/` (decision records), `_kb/` (`kb.conf` layers, `validate-kb.sh`, `repo-ai.sh`, `memory-hook.sh` (loads and enforces `.ai/memory/` in Claude Code), templates), `_cross-cutting/` |
 | `repo-kit/` | the root of each product repo | `CLAUDE.md` + `AGENTS.md` (loaders), `.ai/` (ai.md, TOOLS.md, `kb.conf`, `project/` templates, rules 00–03, 4 personas, 11 skills incl. `review-change`, `review-task`, `explain-change` and `fix-bug`, `commands/` (the tool-neutral slash commands `/ai-review`, `/ai-change-details`, `/ai-sync-spec`, `/ai-verify-contract`, `/ai-security-auditor`), the spec template, `scripts/validate-specs.sh` and `scripts/install-commands.sh`; the spec-index template is the KB's `_kb/templates/spec-index-template.md`) |
 | `_staging/` | see below | the files of both kits that live under `.claude/` and `.ai/hooks/` |
-| `tests/run.sh` | — | self-tests for the KB validator, `repo-ai.sh`, `install-commands.sh` and the Claude Code policy hook (not part of either kit) |
+| `tests/run.sh` | — | self-tests for the KB validator, `repo-ai.sh`, `install-commands.sh`, `memory-hook.sh` and the Claude Code policy hook (not part of either kit) |
 | `prompts.md` | — | a one-off prompt template for teams not using the kit |
 
 ### `_staging/` (install step)

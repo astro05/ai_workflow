@@ -169,6 +169,32 @@ if grep -qxF '/.claude/skills/ai-review/' "$A/backend/.git/info/exclude" 2>/dev/
 printf -- '---\nname: ai-bad\ndescription: bad: colon\n---\n' > "$A/backend/.ai/commands/ai-bad.md"
 expect "commands: a description with ': ' is refused" "must not contain" "$(bash "$IC" claude 2>&1)"
 
+# --- Memory hook ----------------------------------------------------------------------------------------------------
+# Runs the commands exactly as wired in each settings.json. mem <session: kit|kb|repo> <load|guard> <json payload>
+M="$T/mem"; mkdir -p "$M"; fixture "$M"
+mkdir -p "$M/backend/.ai"; cp "$HERE/repo-kit/.ai/kb.conf" "$M/backend/.ai/"
+mem() {
+  local root settings
+  case "$1" in
+    kit)  root="$HERE";         settings="$HERE/.claude/settings.json" ;;
+    kb)   root="$M/ProjectKB";  settings="$HERE/_staging/kb-kit/dot-claude/settings.json" ;;
+    repo) root="$M/backend";    settings="$HERE/_staging/repo-kit/dot-claude/settings.json" ;;
+  esac
+  local cmd; cmd="$(grep 'memory-hook.sh' "$settings" | grep "\\\$s\\\\\" $2;" | sed -e 's/^ *"command": "//' -e 's/"[[:space:]]*$//' -e 's/\\"/"/g' -e 's/\\\\/\\/g')"
+  printf '%s' "$3" | env -u SDD_KB CLAUDE_PROJECT_DIR="$root" bash -c "$cmd" 2>&1; echo "exit $?"
+}
+commit_() { printf '{"tool_name":"Bash","tool_input":{"command":"git commit -m \\"docs: x\\n\\n%s\\""}}' "$1"; }
+for s in kit kb repo; do
+  out="$(mem $s load '{}')"
+  missing=""; for f in "$HERE"/kb-kit/.ai/memory/*-*.md; do grep -qF -- "- $(basename "$f") [" <<< "$out" || missing="$missing $(basename "$f")"; done
+  if [ -z "$missing" ] && grep -qx "exit 0" <<< "$out"; then ok "memory ($s): every entry is loaded"; else bad "memory ($s): every entry is loaded" "missing:$missing $out"; fi
+  expect "memory ($s): commit with an AI trailer is blocked" "exit 2" "$(mem $s guard "$(commit_ 'Co-Authored-By: Claude <x@y.z>')")"
+  expect "memory ($s): clean commit is allowed"              "exit 0" "$(mem $s guard "$(commit_ 'Refs: REQ-Billing-001')")"
+done
+expect "memory: checking a message for the trailer is allowed" "exit 0" "$(mem kb guard '{"tool_input":{"command":"grep -n Co-Authored-By msg.txt || git commit -F msg.txt"}}')"
+rm "$M/ProjectKB/.ai/memory/convention-no-co-authored-by-trailer.md"
+expect "memory: trailer allowed once its entry is deleted" "exit 0" "$(mem kb guard "$(commit_ 'Co-Authored-By: A <x@y.z>')")"
+
 # --- Policy hook ----------------------------------------------------------------------------------------------------
 PS=""
 if command -v pwsh >/dev/null 2>&1; then PS=pwsh; elif command -v powershell >/dev/null 2>&1; then PS=powershell; fi
