@@ -4,6 +4,7 @@ Shared, versioned memory for every AI session started in this knowledge base or 
 It holds what a human had to tell an agent (corrections, fixes, conventions, preferred patterns), so the next session (and the next teammate's agent) doesn't repeat the mistake.
 
 **Read this index every session** (`.ai/ai.md` §1; the repos read it too). Open an entry when its topic and `layer` touch your task.
+In Claude Code this is enforced by `_kb/scripts/memory-hook.sh`, wired in `.claude/settings.json`: each entry's `description` is loaded at every session start (so state the rule itself there), and a commit that breaks [convention-no-co-authored-by-trailer](convention-no-co-authored-by-trailer.md) is blocked. Other tools follow the index themselves.
 
 Why here and not in the tool's own memory: tool memory is per user and per machine, and is often blocked by the policy hook. This folder is reviewed and committed like any KB change, so the whole team shares it.
 
